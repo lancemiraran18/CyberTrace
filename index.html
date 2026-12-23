@@ -242,7 +242,7 @@ function noise(d,v,f,out=sg,when=0){if(!ac)return;const n=ac.sampleRate*d|0,b=ac
   const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.frequency.value=f;g.gain.value=v;s.connect(q).connect(g).connect(out);s.start(ac.currentTime+when)}
 const hush=()=>{talk=null;if(window.speechSynthesis)speechSynthesis.cancel()};
 function say(text,id){hush();if(!cfg.voice||!window.speechSynthesis)return;
-  const u=new SpeechSynthesisUtterance(text.replace(/"/g,'')),list=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
+  const u=new SpeechSynthesisUtterance(text.replace(/"/g,'')),list=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')).sort((a,b)=>/natural|neural|enhanced|premium|google/i.test(b.name)-/natural|neural|enhanced|premium|google/i.test(a.name));
   u.voice=list.find(v=>(id=='ana'?/female|zira|samantha|aria|jenny/i:/\bmale|david|daniel|guy|mark|george/i).test(v.name))||list[0]||null;
   u.pitch=id=='ana'?1.25:id=='ben'?.75:1;u.onstart=()=>talk=id;u.onend=u.onerror=()=>talk=null;speechSynthesis.speak(u)}
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
@@ -387,4 +387,4 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
 main();
 </script>
 <script src="detective.js"></script>
-<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script><script src="upgrade.js"></script></body></html>
+<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script><script src="upgrade.js"></script><script src="extras.js"></script></body></html>
