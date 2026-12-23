@@ -67,12 +67,12 @@ PLOT.forEach(([c,time,ip],i)=>Object.assign(CASES[i][2],{
 const FLAVOR={bin:'Torn sticky note with an old Wi-Fi password. Bad habit, but not proof.',printer:'Last print job: the lunch menu.'};
 
 // typing terminal
-make('style','',document.head).textContent='#term{position:fixed;inset:60px 8px 70px;max-width:640px;margin:auto;z-index:4;display:flex;flex-direction:column;gap:6px;padding:12px;background:#04120a;color:#6f9;border:8px solid #2b333d;border-radius:10px;font:14px/1.5 ui-monospace,monospace}#term[hidden]{display:none}#term pre{flex:1;margin:0;overflow:auto;white-space:pre-wrap;font:inherit}#term input{background:#000;color:#6f9}#panel p{white-space:pre-line}';
+make('style','',document.head).textContent='#term{position:fixed;inset:60px 8px 70px;max-width:640px;margin:auto;z-index:4;display:flex;flex-direction:column;gap:6px;padding:12px;background:#04120a;color:#6f9;border:8px solid #2b333d;border-radius:10px;font:14px/1.5 ui-monospace,monospace}#term[hidden]{display:none}#term pre{flex:1;margin:0;overflow:auto;white-space:pre-wrap;font:inherit}#term input{background:#000;color:#6f9}#panel p{white-space:pre-line}#chips{display:flex;flex-wrap:wrap;gap:4px}#chips button{font-size:13px;padding:6px 8px}';
 const tm=make('div','term'),out=make('pre','',tm),cmd=make('input','',tm),shut=make('button','',tm);
 cmd.placeholder='Type a command, e.g. help';cmd.setAttribute('aria-label','Terminal command');cmd.autocomplete='off';cmd.autocapitalize='off';cmd.setAttribute('autocorrect','off');cmd.spellcheck=false;
 shut.textContent='Close terminal';shut.onclick=()=>tm.hidden=true;tm.hidden=true;
-function openTerm(){if(document.pointerLockElement)document.exitPointerLock();P.hidden=true;tm.hidden=false;
-  if(st.out==null)st.out='CYBERTRACE FORENSICS. Type help.\n';out.textContent=st.out;setTimeout(()=>cmd.focus())} // delay: the E key must not type into the box
+function openTerm(){rest();if(document.pointerLockElement)document.exitPointerLock();P.hidden=true;tm.hidden=false;
+  if(st.out==null)st.out='CYBERTRACE FORENSICS. Type help.\n';out.textContent=st.out;if(!coarse)setTimeout(()=>cmd.focus())} // delay: the E key must not type into the box
 function run(line){const[c,a]=line.trim().toLowerCase().split(/\s+/),[who_,time,ip,ev]=PLOT[st.i];
   if(c=='help')return 'ls, cat <file>, scan, trace <ip>, block <ip>, clear, exit';
   if(c=='ls')return 'auth.log  alert.txt';
@@ -82,10 +82,13 @@ function run(line){const[c,a]=line.trim().toLowerCase().split(/\s+/),[who_,time,
     st.pins.add('term');status();return `Tracing...\nDevice signed in with badge #${WHO[who_][6]}.\nSaved as evidence. Who owns that badge?`}
   if(c=='block'){if(a!=ip){st.pen+=5;return 'Wrong target. You cut off a normal user (-5).'}return ip+' blocked. Attacker is offline.'}
   return 'Unknown command. Type help.'}
-cmd.onkeydown=e=>{noise(.02,.25,4000);if(e.key=='Escape')tm.hidden=true;
-  const v=cmd.value.trim();if(e.key!='Enter'||!v)return;cmd.value='';
+const submit=()=>{const v=cmd.value.trim();if(!v)return;cmd.value='';
   if(v=='exit')return tm.hidden=true;
   st.out=v=='clear'?'':st.out+`$ ${v}\n${run(v)}\n`;out.textContent=st.out;out.scrollTop=out.scrollHeight};
+cmd.onkeydown=e=>{noise(.02,.25,4000);if(e.key=='Escape')tm.hidden=true;if(e.key=='Enter')submit()};
+if(coarse){const row=make('div','chips',tm);tm.insertBefore(row,cmd);
+  for(const c of['help','ls','cat auth.log','scan','trace ','block ']){const b=make('button','',row),ask=c.endsWith(' ');b.textContent=ask?c+'…':c;
+    b.onclick=()=>{cmd.value=c;ask?cmd.focus():submit()}}}
 
 function board(){show('Detective board',`${CASES[st.i][1]}\nTime of attack: ${PLOT[st.i][1]}\n\nPinned: ${[...st.pins].map(p=>NAMES[IDS.indexOf(p)]).join(', ')||'nothing yet'}\n\nSuspects: ${SUS.map(id=>WHO[id][0]).join(', ')}`)}
 

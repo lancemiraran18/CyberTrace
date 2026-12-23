@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>CyberTrace</title>
 <style>
 :root{--ink:#14212e;--paper:#f3f6f7;--teal:#13706f;--amber:#f0a830}
@@ -263,12 +265,24 @@ make('style','',document.head).textContent=`#bar{z-index:2}
 #aim{position:fixed;left:50%;top:50%;width:7px;height:7px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0008;pointer-events:none}
 #use{position:fixed;left:50%;top:57%;transform:translateX(-50%)}
 #goal{position:fixed;left:10px;top:50px;padding:8px 12px;max-width:250px;color:#fff;background:#0b131ccc;border-left:4px solid var(--amber);white-space:pre-line;pointer-events:none}
-#stick{position:fixed;left:16px;bottom:78px;width:110px;height:110px;border-radius:50%;background:radial-gradient(#fff9 22%,#fff3 24%);border:2px solid #fff8;touch-action:none;display:none}
-@media(pointer:coarse){#stick{display:block}#bar{font-size:13px}input{font-size:16px}button{touch-action:manipulation}
-#tools button{flex:1 0 auto;font-size:13px;padding:10px 4px}#tools,#stick,#use,canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
-body:has(#term:not([hidden])) #stick{display:none}
+#stick{position:fixed;left:16px;bottom:78px;width:110px;height:110px;border-radius:50%;background:#fff3;border:2px solid #fff8;touch-action:none;display:none}
+#knob{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:#fffd;box-shadow:0 2px 8px #0009;pointer-events:none}
+#pad{position:fixed;right:16px;bottom:78px;z-index:2;display:none;grid-template-columns:64px 64px;grid-auto-rows:64px;gap:10px}
+#pad button{border-radius:50%;padding:0;font-size:13px;line-height:1.2;white-space:normal;touch-action:none}
+#useb{grid-area:2/2}#runb{grid-area:2/1}#light{grid-area:1/2}#runb[aria-pressed=true]{background:var(--amber)}
+#full{position:fixed;right:10px;top:46px;z-index:2;width:40px;height:40px;padding:8px;line-height:0}
+@media(pointer:coarse){#stick{display:block}#pad{display:grid}#bar{font-size:13px}input{font-size:16px}button{touch-action:manipulation}
+#tools button{flex:1 0 auto;font-size:13px;padding:10px 4px}#tools,#stick,#pad,#use,canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
+#pad[hidden],body:has(#term:not([hidden])) :is(#stick,#pad){display:none}
 @media(pointer:coarse) and (orientation:portrait){#term{bottom:auto;height:46%}}
 @media(pointer:coarse) and (max-height:500px){#goal{top:44px;padding:6px 10px;font-size:12px;line-height:1.25}#panel{max-height:calc(100% - 112px)}}`;
+// full screen: iPhone has no page full screen, only Add to Home Screen
+const standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+function fullScreen(){const d=document,h=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement,go=on?d.exitFullscreen||d.webkitExitFullscreen:h.requestFullscreen||h.webkitRequestFullscreen;
+  if(!go)return alert('This browser cannot hide its bars. On iPhone: tap Share, then Add to Home Screen, and open CyberTrace from the new icon.');
+  const r=go.call(on?d:h);if(r&&r.catch)r.catch(()=>{})}
+// touchend, not only click: a second finger gets no click while the first holds the joystick
+const press=(b,fn)=>{b.onclick=fn;b.ontouchend=e=>{e.preventDefault();if(!b.disabled)fn()}};
 const aim=make('div','aim'),use=make('button','use'),goal=make('div','goal'),stick=make('div','stick'),UI=make('div','menu');
 
 // menus and missions
@@ -280,7 +294,7 @@ function main(){hush();P.hidden=true;if(document.pointerLockElement)document.exi
   node('p','A cybersecurity detective story. Every attack is simulated.');
   const n=node('input');n.placeholder='Your detective name';n.maxLength=40;n.value=who;n.oninput=()=>who=n.value;
   if(st.phase=='look'||st.phase=='act')node('button','Resume mission',()=>{play();if(st.phase=='act')P.hidden=false});
-  node('button','Missions',missions);node('button','Settings',settings);node('button','How to play',help);}
+  node('button','Missions',missions);node('button','Settings',settings);node('button','How to play',help);if(!standalone)node('button','Full screen',fullScreen)}
 function missions(){screen_('Missions');
   TITLES.forEach((t,i)=>{const open=!i||cfg.stars[i-1];node('button',`${i+1}. ${open?t:'Locked'}  ${'★'.repeat(cfg.stars[i])}`,()=>{play();start(i)}).disabled=!open});
   node('button','Back',main)}
@@ -291,7 +305,7 @@ function settings(){screen_('Settings');
     i.oninput=()=>{cfg[key]=max?+i.value:i.checked;vol();sun.castShadow=cfg.shadows;if(!cfg.voice)hush();keep()}}
   node('button','Back',main)}
 function help(){screen_('How to play');
-  const move_=coarse?['Walk with the joystick. Push it to the edge to run.','Drag the screen to look around.','Tap the screen or the center button to inspect objects and talk to staff.']
+  const move_=coarse?['Walk with the joystick. Tap Run to run, tap again to walk.','Drag the screen to look around.','Tap Use to inspect objects and talk to staff.']
     :['Walk with W A S D or the arrow keys. Hold Shift to run.','Look by dragging, or click the room to lock the mouse. Esc frees it.','Press E or the center button to inspect objects and talk to staff.'];
   for(const t of[...move_,'Use the Forensic computer (type help), CCTV and logbook.','Pin 2 clues, press Accuse, then name the culprit.',(coarse?'Tap Light / UV':'Press F')+' for flashlight and UV. The back door leads to the alley.'])node('p',t);
   node('button','Back',main)}
@@ -321,24 +335,35 @@ let near=null,then=0,walked=0,pins=0;
 const turn=(dx,dy,k)=>{yaw-=dx*k*cfg.sens;pitch=clamp(pitch-dy*k*cfg.sens,-1.2,1.2)};
 yaw=0;pitch=-.08;C.fov=72;C.updateProjectionMatrix();
 el.onwheel=null;
+el.addEventListener('touchend',e=>e.preventDefault()); // else the same tap also clicks the panel it just opened
 el.onpointerdown=e=>{down=last=[e.clientX,e.clientY];if(!document.pointerLockElement)el.setPointerCapture(e.pointerId)};
 el.onpointermove=e=>{if(document.pointerLockElement)return turn(e.movementX,e.movementY,.0025);if(!down)return;turn(e.clientX-last[0],e.clientY-last[1],.005);last=[e.clientX,e.clientY]};
 el.onpointerup=e=>{const tap=down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8;down=null;if(!tap)return;
   if(near)look(near);else if(e.pointerType=='mouse'&&!document.pointerLockElement&&el.requestPointerLock){const r=el.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}};
-const move=e=>{const b=stick.getBoundingClientRect();joy.x=clamp((e.clientX-b.x-55)/45,-1,1);joy.y=clamp((e.clientY-b.y-55)/45,-1,1)};
-stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e)};
-stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))move(e)};
-stick.onpointerup=stick.onpointercancel=()=>joy.x=joy.y=0;
+const knob=make('i','knob',stick);let thumb=null;
+const rest=()=>{thumb=null;joy.x=joy.y=0;knob.style.transform=''};
+const move=e=>{const b=stick.getBoundingClientRect(),x=(e.clientX-b.x-55)/45,y=(e.clientY-b.y-55)/45,n=Math.max(1,Math.hypot(x,y));
+  joy.x=x/n;joy.y=y/n;knob.style.transform=`translate(${joy.x*35}px,${joy.y*35}px)`};
+stick.onpointerdown=e=>{thumb=e.pointerId;stick.setPointerCapture(thumb);move(e)};
+stick.onpointermove=e=>{if(e.pointerId===thumb)move(e)};
+stick.onpointerup=stick.onpointercancel=e=>{if(e.pointerId===thumb)rest()};
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;keys[e.code]=true;if(e.code=='KeyE'&&near&&!e.repeat)look(near);if(e.code=='Escape'&&UI.hidden)main()});
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.x=joy.y=0});
-use.onclick=()=>near&&look(near);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;rest()});
+press(use,()=>near&&look(near));
+const pad=make('div','pad'),useb=make('button','useb',pad),runb=make('button','runb',pad);let running=false;
+useb.textContent='Use';runb.textContent='Run';runb.setAttribute('aria-pressed',false);
+press(useb,()=>near&&look(near));
+press(runb,()=>runb.setAttribute('aria-pressed',running=!running));
+const full=make('button','full');full.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+full.setAttribute('aria-label','Full screen');full.onclick=fullScreen;full.hidden=standalone;
 const key=(a,b)=>keys[a]||keys[b]?1:0;
 
 R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!UI.hidden;
+  if(open||!P.hidden)rest();
   let f=open?0:key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-joy.y,s=open?0:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+joy.x;
   const len=Math.hypot(f,s),moving=len>.1;if(len>1){f/=len;s/=len}
-  if(moving){const v=(keys.ShiftLeft||Math.hypot(joy.x,joy.y)>.95?5:2.8)*dt,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;
+  if(moving){const v=(keys.ShiftLeft||running?5:2.8)*dt,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v;
     if(!blocked(pos.x+dx,pos.z))pos.x+=dx;if(!blocked(pos.x,pos.z+dz))pos.z+=dz;
     P.hidden=true;walked+=dt;if(walked>.42){walked=0;noise(.09,.6,420)}}
   if(open){C.position.set(0,2.6,4.4);C.rotation.set(-.22,Math.sin(t*.00012)*.55,0,'YXZ')}
@@ -347,7 +372,7 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
   if(!open&&st.phase=='look'){ray.setFromCamera({x:0,y:0},C);const h=ray.intersectObjects(Object.values(spots),true)[0];
     if(h&&h.distance<3.2){let o=h.object;while(!o.userData.id)o=o.parent;near=o.userData.id}}
   use.hidden=!near||!P.hidden;if(near)use.textContent=(coarse?'Tap to ':'E: ')+(spots[near].userData.who?'talk to ':'inspect ')+NAMES[IDS.indexOf(near)];
-  aim.hidden=open;stick.style.visibility=open||!P.hidden?'hidden':'';
+  aim.hidden=open;pad.hidden=open||!P.hidden;useb.disabled=!near;stick.style.visibility=open||!P.hidden?'hidden':'';
   for(const id in mouths){const g=spots[id];g.rotation.y=Math.atan2(C.position.x-g.position.x,C.position.z-g.position.z);
     mouths[id].scale.y=talk==id?1+Math.abs(Math.sin(t*.018))*3:1;if(!calm)g.position.y=Math.sin(t*.002+g.position.x)*.008}
   const n=st.pins?st.pins.size:0;if(n>pins){tone(660,.2,'sine',.25);tone(990,.3,'sine',.2,.1)}pins=n;

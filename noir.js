@@ -41,7 +41,7 @@ console.assert(Object.keys(spots).every(k=>IDS.includes(k)),'Bad spot list');
 const fl=new T.SpotLight('#fff2d0',0,16,.42,.6);C.add(fl,fl.target);fl.target.position.z=-1;S.add(C);let mode=0;
 function torch(){mode=(mode+1)%3;fl.intensity=[0,1.4,2.2][mode];fl.color.set(mode==2?'#6a2cff':'#fff2d0');steps.forEach(f=>f.visible=mode==2);tone(300,.08,'square',.1)}
 addEventListener('keydown',e=>{if(e.code=='KeyF'&&!e.repeat&&e.target.tagName!='INPUT'&&UI.hidden)torch()});
-{const b=make('button','',$('tools'));b.textContent=coarse?'Light / UV':'Light / UV (F)';b.onclick=torch}
+{const b=make('button','light',coarse?$('pad'):$('tools'));b.textContent=coarse?'Light / UV':'Light / UV (F)';press(b,torch)}
 
 // movie look
 make('style','',document.head).textContent=`body,button,input{font-family:'Courier New',monospace}#menu h1{letter-spacing:.06em;text-shadow:0 4px 24px #000}
