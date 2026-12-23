@@ -294,7 +294,7 @@ function main(){hush();P.hidden=true;if(document.pointerLockElement)document.exi
   if(st.phase=='look'||st.phase=='act')node('button','Resume mission',()=>{play();if(st.phase=='act')P.hidden=false});
   node('button','Missions',missions);node('button','Settings',settings);node('button','How to play',help);if(!standalone)node('button','Full screen',fullScreen)}
 function missions(){screen_('Missions');
-  TITLES.forEach((t,i)=>{const open=!i||cfg.stars[i-1];node('button',`${i+1}. ${open?t:'Locked'}  ${'★'.repeat(cfg.stars[i])}`,()=>{play();start(i)}).disabled=!open});
+  TITLES.forEach((t,i)=>{const open=!i||i>=9||cfg.stars[i-1];node('button',`${i+1}. ${open?t:'Locked'}  ${'★'.repeat(cfg.stars[i])}`,()=>{play();start(i)}).disabled=!open});
   node('button','Back',main)}
 function settings(){screen_('Settings');
   for(const[text,key,max]of[['Music volume','music',1],['Sound effects','sfx',1],['Character voices','voice'],['Look sensitivity','sens',2],['Shadows','shadows']]){
@@ -327,7 +327,7 @@ debrief=()=>{const s=Math.max(0,st.pts-st.pen);cfg.stars[st.i]=Math.max(cfg.star
 
 // first-person controls
 const BLOCK=[[-4.15,-1.85,-2.55,-1.45],[.25,2.55,-2.55,-1.45],[-2.4,-1.8,-1,-.4],[2,2.6,-1,-.4],[-5.25,-4.75,.15,.65],[3.65,4.15,.05,.55],[-1.05,-.15,.45,1.35],[5.2,6.4,-3.8,-2.6],[-6.9,-6.45,-2.2,.2],[3.3,3.4,-5,-1.55],[4.65,7,-1.65,-1.45],[-5.4,-2.6,3.85,5],[-4.55,-3.45,2.7,3.3],[.8,3.2,4.35,5],[6.25,6.75,3.15,3.65]];
-const blocked=(x,z)=>!((x>-6.6&&x<6.65&&z>-4.6&&z<=4.65)||(x>-1.6&&x<.2&&z>4.65&&z<5.4)||(x>-11.6&&x<11.6&&z>=5.4&&z<16.6)||(x>2.25&&x<3.75&&z>=16.6&&z<17.4)||(x>-11.6&&x<11.6&&z>=17.4&&z<28.6))||BLOCK.some(([a,b,c,d])=>x>a-.25&&x<b+.25&&z>c-.25&&z<d+.25);
+let blocked=(x,z)=>!((x>-6.6&&x<6.65&&z>-4.6&&z<=4.65)||(x>-1.6&&x<.2&&z>4.65&&z<5.4)||(x>-11.6&&x<11.6&&z>=5.4&&z<16.6)||(x>2.25&&x<3.75&&z>=16.6&&z<17.4)||(x>-11.6&&x<11.6&&z>=17.4&&z<28.6))||BLOCK.some(([a,b,c,d])=>x>a-.25&&x<b+.25&&z>c-.25&&z<d+.25);
 const pos={x:0,z:3.2},keys={},joy={x:0,y:0},coarse=matchMedia('(pointer:coarse)').matches;
 let near=null,then=0,walked=0,pins=0;
 const turn=(dx,dy,k)=>{yaw-=dx*k*cfg.sens;pitch=clamp(pitch-dy*k*cfg.sens,-1.2,1.2)};
@@ -382,8 +382,9 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
   goal.hidden=open||st.phase=='menu';
   if(!goal.hidden){const m=done=>done?'✓ ':'○ ';goal.textContent=`Mission ${st.i+1}: ${TITLES[st.i]}\n${m(st.talked)}Talk to a staff member\n${m(n>1)}Pin 2 clues (${Math.min(n,2)}/2)\n${m(st.pins&&(st.pins.has('term')||st.pins.has('cctv')))}Trace the culprit\n${m(st.phase!='look')}Name the attack\n${m(st.phase=='done')}Contain and prevent`}
   if(!calm)leds.forEach((l,i)=>l.visible=Math.sin(t/180+i*7)>-.8);
+  if(self.step)step(t,dt);
   R.render(S,C)});
 main();
 </script>
 <script src="detective.js"></script>
-<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script></body></html>
+<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script><script src="upgrade.js"></script></body></html>
