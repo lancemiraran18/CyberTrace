@@ -270,12 +270,17 @@ make('style','',document.head).textContent=`#bar{z-index:2}
 #pad{position:fixed;right:16px;bottom:78px;z-index:2;display:none;grid-template-columns:64px 64px;grid-auto-rows:64px;gap:10px}
 #pad button{border-radius:50%;padding:0;font-size:13px;line-height:1.2;white-space:normal;touch-action:none}
 #useb{grid-area:2/2}#runb{grid-area:2/1}#light{grid-area:1/2}#runb[aria-pressed=true]{background:var(--amber)}
-#full{position:fixed;right:10px;top:46px;z-index:2;width:40px;height:40px;padding:8px;line-height:0}
+#menu:not([hidden])~#burger,#menu:not([hidden])~#full{display:none}
+body>#full{position:fixed;right:10px;top:46px;z-index:2;width:40px;height:40px;padding:8px;line-height:0}
 @media(pointer:coarse){#stick{display:block}#pad{display:grid}#bar{font-size:13px}input{font-size:16px}button{touch-action:manipulation}
-#tools button{flex:1 0 auto;font-size:13px;padding:10px 4px}#tools,#stick,#pad,#use,canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
-#pad[hidden],body:has(#term:not([hidden])) :is(#stick,#pad){display:none}
-@media(pointer:coarse) and (orientation:portrait){#term{bottom:auto;height:46%}}
-@media(pointer:coarse) and (max-height:500px){#goal{top:44px;padding:6px 10px;font-size:12px;line-height:1.25}#panel{max-height:calc(100% - 112px)}}`;
+body #tools{inset:0;z-index:4;display:none;flex-direction:column;align-items:flex-end;gap:6px;padding:92px 10px 10px;overflow:auto;background:linear-gradient(90deg,#0008 calc(100% - 220px),var(--ink) 0)}
+body #tools.open{display:flex}#tools button{flex:none;width:200px;min-height:44px;padding:10px 14px;text-align:left}
+#burger{position:fixed;right:10px;top:42px;z-index:4;width:44px;height:44px;padding:10px;line-height:0}
+#panel{bottom:10px}body #term{bottom:8px}#stick,#pad{bottom:16px}
+#tools,#stick,#pad,#use,canvas{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
+#pad[hidden],body:has(#term:not([hidden])) :is(#stick,#pad,#burger){display:none}
+@media(pointer:coarse) and (orientation:portrait){body #term{bottom:auto;height:46%}}
+@media(pointer:coarse) and (max-height:500px){#goal{top:44px;padding:6px 10px;font-size:12px;line-height:1.25}#panel{max-height:calc(100% - 100px)}body #tools{gap:4px}#tools button{min-height:38px;padding:6px 14px}}`;
 // full screen: iPhone has no page full screen, only Add to Home Screen
 const standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 function fullScreen(){const d=document,h=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement,go=on?d.exitFullscreen||d.webkitExitFullscreen:h.requestFullscreen||h.webkitRequestFullscreen;
@@ -307,7 +312,7 @@ function settings(){screen_('Settings');
 function help(){screen_('How to play');
   const move_=coarse?['Walk with the joystick. Tap Run to run, tap again to walk.','Drag the screen to look around.','Tap Use to inspect objects and talk to staff.']
     :['Walk with W A S D or the arrow keys. Hold Shift to run.','Look by dragging, or click the room to lock the mouse. Esc frees it.','Press E or the center button to inspect objects and talk to staff.'];
-  for(const t of[...move_,'Use the Forensic computer (type help), CCTV and logbook.','Pin 2 clues, press Accuse, then name the culprit.',(coarse?'Tap Light / UV':'Press F')+' for flashlight and UV. The back door leads to the alley.'])node('p',t);
+  for(const t of[...move_,'Use the Forensic computer (type help), CCTV and logbook.','Pin 2 clues, press Accuse, then name the culprit.',...(coarse?['Hint, Accuse and Case file are in the menu button at top right.']:[]),(coarse?'Tap Light / UV':'Press F')+' for flashlight and UV. The back door leads to the alley.'])node('p',t);
   node('button','Back',main)}
 
 // hooks into the case logic
@@ -355,8 +360,13 @@ const pad=make('div','pad'),useb=make('button','useb',pad),runb=make('button','r
 useb.textContent='Use';runb.textContent='Run';runb.setAttribute('aria-pressed',false);
 press(useb,()=>near&&look(near));
 press(runb,()=>runb.setAttribute('aria-pressed',running=!running));
-const full=make('button','full');full.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
-full.setAttribute('aria-label','Full screen');full.onclick=fullScreen;full.hidden=standalone;
+const full=make('button','full',coarse?$('tools'):document.body);full.onclick=fullScreen;full.hidden=standalone;
+if(coarse)full.textContent='Full screen';
+else{full.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';full.setAttribute('aria-label','Full screen')}
+// phone: hamburger opens #tools; any tap inside it, button or dimmed area, closes it
+if(coarse){const tools=$('tools'),burger=make('button','burger'),set=on=>{tools.classList.toggle('open',on);burger.setAttribute('aria-expanded',on);if(on)rest()};
+  burger.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  burger.setAttribute('aria-label','Game actions');set(false);press(burger,()=>set(!tools.classList.contains('open')));tools.onclick=()=>set(false)}
 const key=(a,b)=>keys[a]||keys[b]?1:0;
 
 R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!UI.hidden;
