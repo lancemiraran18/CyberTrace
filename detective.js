@@ -60,7 +60,7 @@ box(.9,.8,.7,'#6b4c33',0,.4,0,pr);round(.75,.35,.55,'#dfe3e6',0,1,0,pr);box(.45,
 S.traverse(o=>{const m=o.material;if(m&&m.isMeshBasicMaterial){m.toneMapped=false;m.needsUpdate=true}});
 
 // case evidence for the new objects
-PLOT.forEach(([c,time,ip],i)=>Object.assign(CASES[i][2],{
+const ev1=(([c,time,ip],i)=>Object.assign(CASES[i][2],{
   cctv:`${time}: a person with a ${WHO[c][5]} uses a computer with the lights off.`,
   book:'Badges: '+SUS.map(id=>`#${WHO[id][6]} ${WHO[id][0]}`).join(', '),
   term:`Trace of ${ip}: device signed in with badge #${WHO[c][6]}.`}));

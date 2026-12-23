@@ -32,7 +32,7 @@ person('tony',-2,22,'#5b4a35','#777');reg('tony','Vendor Tony');spots.tony.userD
 mouths.tony=box(.075,.018,.012,'#7a3b36',0,1.775,.182,spots.tony);BLOCK.push([-2.25,-1.75,21.75,22.25]);
 const cr=obj('print','Back-alley crate',6,0,20,.9,.9);box(.8,.8,.8,'#6b4c33',0,.4,0,cr);
 const steps=[...Array(8)].map((_,i)=>{const f=plane(.13,.28,3+i*.36,.02,17.6+i*.3+i%2*.18);f.material=glow('#a77bff');f.rotation.set(-Math.PI/2,0,-.9);f.visible=false;return f});
-PLOT.forEach(([c,time],i)=>Object.assign(CASES[i][2],{
+const ev2=(([c,time],i)=>Object.assign(CASES[i][2],{
   tony:`"Around ${time} someone slipped out the back door with a ${WHO[c][5]}."`,
   print:`UV shows a fresh fingerprint. Lab match: badge #${WHO[c][6]}.`}));
 console.assert(Object.keys(spots).every(k=>IDS.includes(k)),'Bad spot list');

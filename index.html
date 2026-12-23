@@ -23,7 +23,6 @@ h2{margin:0;font-size:20px}
 <div id="panel" aria-live="polite"></div>
 <nav id="tools"></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="config.js"></script>
 <script>
 const T=THREE,$=id=>document.getElementById(id),P=$('panel');
 const R=new T.WebGLRenderer({antialias:true});
@@ -141,17 +140,16 @@ const CASES=[
 ['E-wallet scam','Mr. Ben says his wallet balance suddenly dropped.',{phone:'"URGENT! Wallet locked. Reply with your OTP in 5 minutes."',ben:'"I sent the code so I would not lose my money."',mail:'Wallet notice: a new device was linked to your account.'},'Report it to the provider and secure the account','Never share a one-time code with anyone','The one-time code let the scammer take over.']];
 console.assert(CASES.every(c=>Object.keys(c[2]).length>1&&Object.keys(c[2]).every(k=>IDS.includes(k))),'Bad case data');
 
-let st={phase:'menu'},who='';
+let st={phase:'menu'};
 const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 function show(title,body,btns=[]){P.hidden=false;P.innerHTML='';const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=body;P.append(h,p);
   for(const [label,fn,cls] of btns){const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(cls)b.className=cls;P.append(b)}}
-function status(){$('status').textContent=st.phase=='menu'?'':`Case ${st.i+1} of 6, ${st.pins.size} clues pinned`}
+function status(){$('status').textContent=st.phase=='menu'?'':`Case ${st.i+1} of ${CASES.length}, ${st.pins.size} clues pinned`}
 function screens(c){for(const [s,id,title,w,h] of[[mail,'mail','Inbox'],[pc,'pc','Office PC'],[ph,'phone','Phone',290,570]]){
   const clue=c&&c[2][id];if(s.material.map)s.material.map.dispose();
   s.material.map=page(title,clue||'No new messages. System normal.',clue&&clue.includes('ransom')?'#a8241c':undefined,w,h);s.material.needsUpdate=true}}
 function menu(){st={phase:'menu'};status();screens();
-  show('Choose a case','Read the clues. Name the attack. Stop it. All attacks are simulated.',CASES.map((c,i)=>[`Case ${i+1}`,()=>start(i)]));
-  const n=document.createElement('input');n.placeholder='Your name';n.setAttribute('aria-label','Your name');n.maxLength=40;n.value=who;n.oninput=()=>who=n.value;P.querySelector('p').after(n)}
+  show('Choose a case','Read the clues. Name the attack. Stop it. All attacks are simulated.',CASES.map((c,i)=>[`Case ${i+1}`,()=>start(i)]));}
 function start(i){st={i,phase:'look',pins:new Set,pen:0,pts:0};screens(CASES[i]);status();alertCard()}
 function alertCard(){show('Alert',CASES[st.i][1]+' Click objects or staff to investigate, then accuse.')}
 function look(id){if(st.phase!='look')return;const on=st.pins.has(id);
@@ -166,13 +164,9 @@ function accuse(){if(st.phase!='look')return;if(st.pins.size<2)return show('Not 
       choose('Recommend prevention',CASES[st.i][4],['Use one password for every account','Turn off antivirus to reduce warnings','Act quickly on any urgent request'],debrief))}]))}
 function choose(title,right,wrong,next,note='Choose one action.'){show(title,note,shuffle([right,...wrong]).map(o=>[o,()=>{
   if(o!=right){st.pen+=10;return choose(title,right,wrong,next,'That would not help (-10). Try again.')}st.pts+=20;next()}]))}
-async function debrief(){const c=CASES[st.i],score=Math.max(0,st.pts-st.pen),row={player:who.trim()||'Player',case_no:st.i+1,score};
+function debrief(){const c=CASES[st.i],score=Math.max(0,st.pts-st.pen);
   st.phase='done';
-  show(`${c[0]}: ${score} / 100`,`${c[5]} Contain: ${c[3]}. Prevent: ${c[4]}.`,[['Next case',()=>start((st.i+1)%6),'go'],['All cases',menu]]);
-  try{const a=JSON.parse(localStorage.ct||'[]');a.push(row);localStorage.ct=JSON.stringify(a)}catch(e){}
-  if(!CONFIG.url)return;
-  try{const r=await fetch(CONFIG.url+'/rest/v1/scores',{method:'POST',headers:{apikey:CONFIG.key,Authorization:'Bearer '+CONFIG.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});if(!r.ok)throw 0}
-  catch(e){P.append('Score not sent. It is saved on this device only.')}}
+  show(`${c[0]}: ${score} / 100`,`${c[5]} Contain: ${c[3]}. Prevent: ${c[4]}.`,[['Next case',()=>start((st.i+1)%CASES.length),'go'],['All cases',menu]]);}
 
 for(const [label,fn] of[...IDS.map((id,i)=>[NAMES[i],()=>look(id)]),['Hint',hint],['Accuse',accuse],['Case file',()=>P.hidden=!P.hidden]]){
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('tools').append(b)}
@@ -297,7 +291,6 @@ const screen_=(title)=>{UI.innerHTML='';UI.hidden=false;return node(title=='Cybe
 const play=()=>{UI.hidden=true;audio()};
 function main(){hush();P.hidden=true;if(document.pointerLockElement)document.exitPointerLock();screen_('CyberTrace');
   node('p','A cybersecurity detective story. Every attack is simulated.');
-  const n=node('input');n.placeholder='Your detective name';n.maxLength=40;n.value=who;n.oninput=()=>who=n.value;
   if(st.phase=='look'||st.phase=='act')node('button','Resume mission',()=>{play();if(st.phase=='act')P.hidden=false});
   node('button','Missions',missions);node('button','Settings',settings);node('button','How to play',help);if(!standalone)node('button','Full screen',fullScreen)}
 function missions(){screen_('Missions');
@@ -393,4 +386,4 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
 main();
 </script>
 <script src="detective.js"></script>
-<script src="noir.js"></script></body></html>
+<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script></body></html>
