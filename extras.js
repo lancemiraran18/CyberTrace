@@ -5,7 +5,7 @@ const VOICE={boss:'am_adam',ana:'af_heart',ben:'am_michael',leo:'am_puck',carla:
 const LIB='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js',MODEL='onnx-community/Kokoro-82M-v1.0-ONNX';
 let tts=null,loading=false,busy=false,src=null,speaker=null,speaking=null,want=0,vstate='off',aiBtn=null;
 const clips=new Map(),jobs=[],badge=make('div','vbadge');
-cfg.ai??=!(navigator.connection&&navigator.connection.saveData);
+cfg.ai??=false;
 const aiText=()=>`AI voices: ${cfg.ai?'on ('+vstate+')':'off'}`;
 function vshow(t){vstate=t;badge.textContent=cfg.ai&&t!='ready'?'AI voice: '+t:'';if(aiBtn)aiBtn.textContent=aiText()}
 const progress=p=>{if(p.status=='progress'&&/onnx$/.test(p.file))vshow('downloading '+Math.round(p.progress)+'%')};
@@ -20,7 +20,7 @@ function inWorker(){return new Promise((ok,no)=>{
 async function onPage(){const{KokoroTTS}=await import(LIB),m=await KokoroTTS.from_pretrained(MODEL,opts(progress));
   return async(text,voice)=>(await m.generate(text,{voice})).toBlob()}
 async function loadVoices(){if(tts||loading)return;loading=true;vshow('loading');
-  try{tts=await inWorker().catch(onPage);vshow('ready');pump()}catch(e){vshow('failed, using device voice. '+String(e.message||e).slice(0,70))}loading=false}
+  try{tts=await inWorker();/* no main-thread fallback: it froze the game */vshow('ready');pump()}catch(e){vshow('failed, using device voice. '+String(e.message||e).slice(0,70))}loading=false}
 function synth(text,voice,now){const key=voice+text;
   if(!clips.has(key)){let done;clips.set(key,new Promise(r=>done=r));jobs.push({key,text,voice,done})}
   const i=jobs.findIndex(j=>j.key==key);if(now&&i>0)jobs.unshift(...jobs.splice(i,1));pump();return clips.get(key)}
