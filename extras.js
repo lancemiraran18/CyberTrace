@@ -36,7 +36,7 @@ say=(text,id)=>{const who=id=='boss'?'boss':speaker||id,n=++want,line=text.repla
     const buf=await ac.decodeAudioData(await blob.arrayBuffer());if(n!=want||!cfg.voice)return;
     const s=ac.createBufferSource();s.buffer=buf;s.connect(sg);s.start();src=s;talk=speaking=who;
     s.onended=()=>{if(src==s){src=null;talk=null}}})};
-addEventListener('click',e=>{if(e.target.textContent=='Close'){want++;mute();badge.textContent=''}});
+addEventListener('click',e=>{if(['Close','Isara'].includes(e.target.textContent)){want++;mute();badge.textContent=''}});
 
 // ---- characters: patrols, smooth turning, head tracking, walk and run cycles
 const WALK={jun:[-3,14,3,14],mia:[-7.6,38.8,-3.6,38.8],dex:[-21,12,-21,21],lina:[19.7,27,19.7,8],rico:[8,8,4.8,8],tony:[-2,22,1.6,22]};
