@@ -102,6 +102,6 @@ look=id=>{if(st.phase!='look')return;
   if(FLAVOR[id])p.textContent=FLAVOR[id];
   if(w){st.talked=true;p.textContent=w[7]?`"At ${PLOT[st.i][1]}? I was ${w[7]}. Am I a suspect?"`:'"Do not guess. Trace the device, check the cameras and the logbook, then tell me who did it."';say(p.textContent,id=='carla'?'ana':'ben')}};
 debrief=(note='')=>show('Who did it?',(note?note+'\n\n':'')+'Your evidence:\n'+['term','cctv','book','tony','print'].filter(k=>st.pins.has(k)).map(k=>CASES[st.i][2][k]).join('\n'),
-  SUS.map(id=>[WHO[id][0],()=>{if(id!=PLOT[st.i][0]){st.pen+=15;return debrief('Wrong person (-15). Check the evidence.')}debrief1()}]));
+  SUS.map(id=>[WHO[id][0],()=>{if(id!=PLOT[st.i][0]){st.pen+=15;return debrief('Wrong person (-15). Check the evidence.')}chase(debrief1)}]));
 const ab=[...$('tools').children].find(b=>b.textContent=='Accuse'),go=ab.onclick;
 ab.onclick=()=>st.phase=='look'&&!(st.pins.has('term')||st.pins.has('cctv'))?show('Not yet','Find who did it first. Trace the attacker at the Forensic computer, or check the CCTV. Pin the logbook too.'):go();
