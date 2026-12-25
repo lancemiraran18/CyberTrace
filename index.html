@@ -305,7 +305,7 @@ function settings(){screen_('Settings');
 function help(){screen_('How to play');
   const move_=coarse?['Walk with the joystick. Tap Run to run, tap again to walk.','Drag the screen to look around.','Tap Use to inspect objects and talk to staff.']
     :['Walk with W A S D or the arrow keys. Hold Shift to run.','Look by dragging, or click the room to lock the mouse. Esc frees it.','Press E or the center button to inspect objects and talk to staff.'];
-  for(const t of[...move_,'Use the Forensic computer (type help), CCTV and logbook.','Pin 2 clues, press Accuse, then name the culprit.',...(coarse?['Hint, Accuse and Case file are in the menu button at top right.']:[]),(coarse?'Tap Light / UV':'Press F')+' for flashlight and UV. The back door leads to the alley.'])node('p',t);
+  for(const t of[...move_,'Xbox controller: left stick walks, right stick looks. A uses, X or RT grabs and throws, LT runs, Menu pauses.','Throw things and people react. Paper in a bin earns pesos for balut.','Use the Forensic computer (type help), CCTV and logbook.','Pin 2 clues, press Accuse, then name the culprit.',...(coarse?['Hint, Accuse and Case file are in the menu button at top right.']:[]),(coarse?'Tap Light / UV':'Press F')+' for flashlight and UV. The back door leads to the alley.'])node('p',t);
   node('button','Back',main)}
 
 // hooks into the case logic
@@ -374,7 +374,7 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
   near=null;
   if(!open&&st.phase=='look'){ray.setFromCamera({x:0,y:0},C);const h=ray.intersectObjects(Object.values(spots),true)[0];
     if(h&&h.distance<3.2){let o=h.object;while(!o.userData.id)o=o.parent;near=o.userData.id}}
-  use.hidden=!near||!P.hidden;if(near)use.textContent=(coarse?'Tap to ':'E: ')+(spots[near].userData.who?'talk to ':'inspect ')+NAMES[IDS.indexOf(near)];
+  use.hidden=!near||!P.hidden;if(near)use.textContent=(self.padOn?'A: ':coarse?'Tap to ':'E: ')+(spots[near].userData.who?'talk to ':'inspect ')+NAMES[IDS.indexOf(near)];
   aim.hidden=open;pad.hidden=open||!P.hidden;useb.disabled=!near;stick.style.visibility=open||!P.hidden?'hidden':'';
   for(const id in mouths){const g=spots[id];g.rotation.y=Math.atan2(C.position.x-g.position.x,C.position.z-g.position.z);
     mouths[id].scale.y=talk==id?1+Math.abs(Math.sin(t*.018))*3:1;if(!calm)g.position.y=Math.sin(t*.002+g.position.x)*.008}
@@ -386,5 +386,5 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-then)/1000,.05);then=t;const open=!U
   R.render(S,C)});
 main();
 </script>
-<script src="detective.js"></script>
-<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script><script src="upgrade.js"></script><script src="extras.js"></script><script src="story.js"></script><script src="plus.js"></script></body></html>
+<script src="voice/pack.js"></script><script src="detective.js"></script>
+<script src="noir.js"></script><script src="agency.js"></script><script src="evidence.js"></script><script src="upgrade.js"></script><script src="extras.js"></script><script src="story.js"></script><script src="plus.js"></script><script src="pad.js"></script><script src="fun.js"></script><script src="voice.js"></script></body></html>

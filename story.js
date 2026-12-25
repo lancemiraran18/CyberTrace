@@ -39,10 +39,10 @@ function ask(n,note){const[bad,,ip]=PLOT[st.i];
 function answer(n,o,right){const who=n==2?SUS.find(s=>WHO[s][0]==o):null;
   if(who){cine.pick=who;cine.t=performance.now();rigs[who].mad=cine.t+6e4}
   if(o!=right){st.lives--;st.pen+=15;tone(110,.6,'sawtooth',.3);sc.classList.remove('shake');void sc.offsetWidth;sc.classList.add('shake');
-    if(!st.lives)return lose();if(who)say('You have the wrong person!',who);return ask(n,'Wrong. That is not what the logs show. (-15)')}
+    if(!st.lives)return lose();if(who){speaker=who;say('You have the wrong person!',who)}return ask(n,'Wrong. That is not what the logs show. (-15)')}
   if(n<2){tone(880,.25,'triangle',.3);return ask(n+1,'Confirmed.')}
   st.pending=false;if(Date.now()-st.t0<3e5)st.pts=Math.min(st.pts+10,100+st.pen);
-  sc.innerHTML='';el_('h2','GUILTY');el_('p','Fine. It was my device. You traced me.');say('Fine. It was my device. You traced me.',who);
+  sc.innerHTML='';el_('h2','GUILTY');el_('p','Fine. It was my device. You traced me.');speaker=who;say('Fine. It was my device. You traced me.',who);
   const run_=st;setTimeout(()=>{if(st!==run_)return;endScene();chase(complete)},3500)}
 function lose(){st.pending=false;sc.innerHTML='';el_('h2','CASE FAILED');el_('p','The culprit walked free. Trace again: log, then DHCP lease, then asset list.');
   btn(sc,'Retry case',()=>{endScene();start(st.i)});btn(sc,'All cases',()=>{endScene();menu()})}
@@ -63,7 +63,7 @@ const TL={'Missions':'Mga Misyon','Settings':'Mga Setting','How to play':'Paano 
 'Pin as evidence':'Gawing ebidensya','Remove from evidence':'Alisin sa ebidensya','Confront with evidence':'Harapin gamit ang ebidensya','Next case':'Susunod na kaso','All cases':'Lahat ng kaso','Continue':'Magpatuloy','Retry case':'Ulitin ang kaso','Alert':'Alerto','Not yet':'Hindi pa','Click to begin':'I-click para magsimula',
 'Name the attack':'Pangalanan ang atake','Contain the damage':'Pigilan ang pinsala','Recommend prevention':'Magmungkahi ng pag-iwas','Choose one action.':'Pumili ng isang hakbang.','Which attack do your clues support?':'Anong atake ang pinatutunayan ng mga ebidensya mo?',
 'Talk to a staff member':'Kausapin ang isang empleyado','Trace the culprit':'Tuntunin ang salarin','Contain and prevent':'Pigilan at iwasan','Replay incident':'Panoorin ang insidente','Live cameras':'Live na kamera','Save as evidence':'I-save bilang ebidensya','Exit':'Lumabas',
-'THE ACCUSATION':'ANG PAGPAPARATANG','GUILTY':'MAY SALA','CASE FAILED':'BIGO ANG KASO','CASE CLOSED':'SARADO ANG KASO','Check the logs first':'Tingnan muna ang logs','Confirmed.':'Kumpirmado.'};
+'THE ACCUSATION':'ANG PAGPAPARATANG','GUILTY':'MAY SALA','CASE FAILED':'BIGO ANG KASO','CASE CLOSED':'SARADO ANG KASO','Check the logs first':'Tingnan muna ang logs','Confirmed.':'Kumpirmado.','Apologize':'Humingi ng tawad'};
 // long sentences are also replaced inside bigger text
 Object.entries({
 'A cybersecurity detective story. Every attack is simulated.':'Kuwentong detektib sa cybersecurity. Kunwari lang ang bawat atake.',

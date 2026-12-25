@@ -86,7 +86,7 @@ const submit=()=>{const v=cmd.value.trim();if(!v)return;cmd.value='';
   if(v=='exit')return tm.hidden=true;
   st.out=v=='clear'?'':st.out+`$ ${v}\n${run(v)}\n`;out.textContent=st.out;out.scrollTop=out.scrollHeight};
 cmd.onkeydown=e=>{noise(.02,.25,4000);if(e.key=='Escape')tm.hidden=true;if(e.key=='Enter')submit()};
-if(coarse){const row=make('div','chips',tm);tm.insertBefore(row,cmd);
+{const row=make('div','chips',tm);tm.insertBefore(row,cmd);
   for(const c of['help','ls','cat auth.log','scan','trace ','block ']){const b=make('button','',row),ask=c.endsWith(' ');b.textContent=ask?c+'…':c;
     b.onclick=()=>{cmd.value=c;ask?cmd.focus():submit()}}}
 

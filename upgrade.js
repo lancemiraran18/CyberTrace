@@ -123,9 +123,10 @@ for(const[x,z]of[[1,2],[-9,7],[-20,13],[5,34],[-3,24]]){const g=new T.Group();g.
 for(const[x,z,c]of[[-2,9,'#f4f4f4'],[6,23,'#d9542b'],[-15,26,'#f4f4f4'],[20,9,'#3f6e9e'],[2,35,'#d9542b']])body(ball(.13,c,x,.13,z),.13,.13,.7,.8);
 let held=null,jy=0,jv=0;const dir=V();
 const jump=()=>{if(!jy&&UI.hidden)jv=3.2};
+const aimed=()=>(C.getWorldDirection(dir),bodies.find(b=>{const d=b.o.position.clone().sub(C.position);return d.length()<2.4&&d.normalize().dot(dir)>.75}));
 function grab(){if(!UI.hidden)return;C.getWorldDirection(dir);
-  if(held){const p=held.o.position;if(blocked(p.x,p.z)){p.x=pos.x;p.z=pos.z}held.v.copy(dir).multiplyScalar(6);held.v.y+=1.5;held=null;return}
-  held=bodies.find(b=>{const d=b.o.position.clone().sub(C.position);return d.length()<2.4&&d.normalize().dot(dir)>.75})||null}
+  if(held){const p=held.o.position;if(blocked(p.x,p.z)){p.x=pos.x;p.z=pos.z}held.v.copy(dir).multiplyScalar(6);held.v.y+=1.5;self.onThrow?.(held);held=null;return}
+  held=aimed()||null;self.onGrab?.(held)}
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||!UI.hidden)return;if(e.code=='Space'){e.preventDefault();jump()}if(e.code=='KeyG'&&!e.repeat)grab();if(e.code=='KeyM')map.classList.toggle('big')});
 for(const[t,fn]of[['Jump',jump],['Grab / Throw',grab]]){const b=make('button','',coarse?$('pad'):$('tools'));b.textContent=coarse?t:t+(t=='Jump'?' (Space)':' (G)');press(b,fn)}
 
@@ -151,11 +152,11 @@ self.step=(t,dt)=>{const open=!UI.hidden;map.hidden=open||!P.hidden;if(frame++%6
   jv-=9.8*dt;jy=Math.max(0,jy+jv*dt);if(!jy)jv=0;C.position.y+=jy;
   if(near){const p=spots[near].position;for(let k=1;k<18;k++){const x=pos.x+(p.x-pos.x)*k/20,z=pos.z+(p.z-pos.z)*k/20;if(BLOCK.some(([a,b,c,d,h])=>h==9&&x>a&&x<b&&z>c&&z<d)){near=null;use.hidden=true;useb.disabled=true;break}}}
   for(const b of bodies){const p=b.o.position;
-    if(b==held){C.getWorldDirection(dir);p.copy(C.position).addScaledVector(dir,.9);b.v.set(0,0,0);continue}
+    if(b==held){C.getWorldDirection(dir);p.copy(C.position).addScaledVector(dir,.9);p.y-=b.drop||0;b.v.set(0,0,0);continue}
     const dx=p.x-pos.x,dz=p.z-pos.z,d=Math.hypot(dx,dz);if(d>.01&&d<b.r+.3&&p.y<1.1){b.v.x=dx/d*2.4;b.v.z=dz/d*2.4}
     b.v.y-=9.8*dt;const n=Math.ceil(Math.hypot(b.v.x,b.v.z)*dt/.08)||1;
-    for(let i=0;i<n;i++){const x=p.x+b.v.x*dt/n;if(blocked(x,p.z))b.v.x*=-.5;else p.x=x;const z=p.z+b.v.z*dt/n;if(blocked(p.x,z))b.v.z*=-.5;else p.z=z}
-    p.y+=b.v.y*dt;if(p.y<=b.y0){p.y=b.y0;if(b.v.y<-1.5)noise(.05,.25,600);b.v.y=b.v.y<-1?-b.v.y*b.e:0;const f=Math.exp(-b.f*dt);b.v.x*=f;b.v.z*=f}
+    for(let i=0;i<n;i++){if(b.live&&hitTest(b,p.x+b.v.x*dt/n,p.y,p.z+b.v.z*dt/n))break;const x=p.x+b.v.x*dt/n;if(blocked(x,p.z))b.v.x*=-.5;else p.x=x;const z=p.z+b.v.z*dt/n;if(blocked(p.x,z))b.v.z*=-.5;else p.z=z}
+    p.y+=b.v.y*dt;if(p.y<=b.y0){p.y=b.y0;if(b.v.y<-1.5)noise(.05,.25,600);b.v.y=b.v.y<-1?-b.v.y*b.e:0;const f=Math.exp(-b.f*dt);b.v.x*=f;b.v.z*=f;if(Math.hypot(b.v.x,b.v.z)<1)b.live=false}
     if(b.e>.5){b.o.rotation.x+=b.v.z*dt/b.r;b.o.rotation.z-=b.v.x*dt/b.r}}
   if(st.phase=='look'&&FIELD[st.i])goal.textContent+=`\n${st.pins.has('field')?'✓':'○'} ${FIELD[st.i].task} (${st.got}/${FIELD[st.i].n})`};
 console.assert(CASES.length==13&&[PLOT,EV,WRONG,NOTE,TIP,TITLES].every(a=>a.length==13),'Bad upgrade data');

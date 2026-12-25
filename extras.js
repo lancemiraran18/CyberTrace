@@ -1,41 +1,21 @@
-// Extras: AI voices, walking characters, working CCTV, chase, confrontation, handbook. Loads last.
+// Extras: recorded voices, walking characters, working CCTV, chase, confrontation, handbook. Loads last.
 
-// ---- AI voices (Kokoro-82M, runs in the browser). Worker first, main thread second, device voice last.
+// ---- voices: every line is pre-rendered (voice/*.mp3, one Kokoro voice per character), so nothing loads mid-conversation
 const VOICE={boss:'am_adam',ana:'af_heart',ben:'am_michael',leo:'am_puck',carla:'af_bella',jun:'am_onyx',rico:'am_fenrir',cruz:'bm_george',tony:'bm_lewis',mia:'bf_emma',dex:'am_echo',lina:'af_sarah'};
-const LIB='https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js',MODEL='onnx-community/Kokoro-82M-v1.0-ONNX';
-let tts=null,loading=false,busy=false,src=null,speaker=null,speaking=null,want=0,vstate='off',aiBtn=null;
-const clips=new Map(),jobs=[],badge=make('div','vbadge');
-cfg.ai??=false;
-const aiText=()=>`AI voices: ${cfg.ai?'on ('+vstate+')':'off'}`;
-function vshow(t){vstate=t;badge.textContent=cfg.ai&&t!='ready'?'AI voice: '+t:'';if(aiBtn)aiBtn.textContent=aiText()}
-const progress=p=>{if(p.status=='progress'&&/onnx$/.test(p.file))vshow('downloading '+Math.round(p.progress)+'%')};
-const opts=cb=>({dtype:'q8',device:'wasm',progress_callback:cb});
-function inWorker(){return new Promise((ok,no)=>{
-  const code=`let m;onmessage=async({data:d})=>{try{if(d.load){const{KokoroTTS}=await import('${LIB}');m=await KokoroTTS.from_pretrained('${MODEL}',{dtype:'q8',device:'wasm',progress_callback:p=>postMessage({p})});postMessage({ready:1})}else postMessage({blob:(await m.generate(d.text,{voice:d.voice})).toBlob()})}catch(e){postMessage({err:String(e)})}}`;
-  const w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));let res,rej;
-  w.onerror=e=>no(Error(e.message||'worker blocked'));
-  w.onmessage=({data:d})=>{if(d.p)progress(d.p);else if(d.ready)ok((text,voice)=>new Promise((a,b)=>{res=a;rej=b;w.postMessage({text,voice})}));
-    else if(d.blob)res(d.blob);else if(rej)rej(Error(d.err));else{w.terminate();no(Error(d.err))}};
-  w.postMessage({load:1})})}
-async function onPage(){const{KokoroTTS}=await import(LIB),m=await KokoroTTS.from_pretrained(MODEL,opts(progress));
-  return async(text,voice)=>(await m.generate(text,{voice})).toBlob()}
-async function loadVoices(){if(tts||loading)return;loading=true;vshow('loading');
-  try{tts=await inWorker();/* no main-thread fallback: it froze the game */vshow('ready');pump()}catch(e){vshow('failed, using device voice. '+String(e.message||e).slice(0,70))}loading=false}
-function synth(text,voice,now){const key=voice+text;
-  if(!clips.has(key)){let done;clips.set(key,new Promise(r=>done=r));jobs.push({key,text,voice,done})}
-  const i=jobs.findIndex(j=>j.key==key);if(now&&i>0)jobs.unshift(...jobs.splice(i,1));pump();return clips.get(key)}
-async function pump(){if(busy||!tts||!jobs.length)return;busy=true;const j=jobs.shift();
-  try{j.done(await tts(j.text,j.voice))}catch(e){clips.delete(j.key);j.done(null)}busy=false;pump()}
-const mute=()=>{if(src){src.onended=null;src.stop();src=null}};
+const vkey=(voice,text)=>{let h=2166136261;for(const c of voice+'|'+text)h=Math.imul(h^c.codePointAt(0),16777619);return(h>>>0).toString(16).padStart(8,'0')};
+let src=null,clip=null,speaker=null,speaking=null,want=0;
+const badge=make('div','vbadge');
+cfg.ai??=false; // now only switches the Tagalog AI voice (story.js)
+const mute=()=>{if(src){src.onended=null;src.stop();src=null}if(clip){clip.pause();clip=null}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()}); // the game loop pauses in a hidden tab
 const say0=say,device=(text,who)=>{say0(text,FEM.includes(who)?'ana':'ben');if(window.speechSynthesis)speechSynthesis.resume()};
-say=(text,id)=>{const who=id=='boss'?'boss':speaker||id,n=++want,line=text.replace(/"/g,'');mute();hush();
+say=(text,id)=>{const who=id=='boss'?'boss':speaker||id,line=text.replace(/"/g,''),k=vkey(VOICE[who]||VOICE.boss,line);++want;mute();hush();
   if(!cfg.voice)return;
-  if(!cfg.ai||!tts||!ac)return device(line,who);
-  badge.textContent='AI voice: thinking…';
-  synth(line,VOICE[who]||VOICE.boss,true).then(async blob=>{if(n!=want)return;badge.textContent='';if(!blob)return device(line,who);
-    const buf=await ac.decodeAudioData(await blob.arrayBuffer());if(n!=want||!cfg.voice)return;
-    const s=ac.createBufferSource();s.buffer=buf;s.connect(sg);s.start();src=s;talk=speaking=who;
-    s.onended=()=>{if(src==s){src=null;talk=null}}})};
+  if(!PACK.has(k))return device(line,who);
+  const a=clip=new Audio(),url=`voice/${k}.mp3`,end=()=>{URL.revokeObjectURL(a.src);if(clip==a){clip=null;talk=null}};
+  talk=speaking=who;a.volume=cfg.sfx;a.onended=end;a.onerror=()=>{if(clip==a){clip=null;device(line,who)}};
+  // downloaded copy first (see voice.js), else the file next to the game
+  Promise.resolve(self.caches?.match(url)).then(r=>r?.blob()).catch(()=>{}).then(b=>{if(clip!=a)return;a.src=b?URL.createObjectURL(b):url;a.play().catch(end)})};
 addEventListener('click',e=>{if(['Close','Isara'].includes(e.target.textContent)){want++;mute();badge.textContent=''}});
 
 // ---- characters: patrols, smooth turning, head tracking, walk and run cycles
@@ -52,7 +32,7 @@ function pose(id,v,t,dt){const r=rigs[id],amp=Math.min(1,v),run=v>2,talking=talk
   r.fm.map=r.mad>t?r.angry:(t/1000+r.seed)%4<.13?r.shut:r.open;mouths[id].visible=talk==id&&Math.sin(t*.018)>-.4}
 function animate(t,dt){for(const id in rigs){const r=rigs[id],g=spots[id],w=walkers[id],dx=pos.x-g.position.x,dz=pos.z-g.position.z,dist=Math.hypot(dx,dz);
   let v=0,face=null;
-  if(flee&&flee.g==g){v=3.6;face=flee.dir}
+  if(flee&&flee.g==g){v=t<flee.stun?0:3.6;face=flee.dir}
   else if(dist<2.6||talk==id)face=Math.atan2(dx,dz);
   else if(w&&(w.wait-=dt)<0){const[tx,tz]=w.to?w.b:w.a,ex=tx-g.position.x,ez=tz-g.position.z,d=Math.hypot(ex,ez);
     if(d<.08){w.to^=1;w.wait=2+Math.random()*4}else{v=.95;const s=Math.min(v*dt,d);g.position.x+=ex/d*s;g.position.z+=ez/d*s;face=Math.atan2(ex,ez)}}
@@ -137,7 +117,7 @@ function quiz(n,score,last){screen_(n<5?`Question ${n+1} of 5`:`${score} of 5 co
   shuffle([a,b,c]).forEach(o=>node('button',o[0],()=>quiz(n+1,score+(o==a),o==a?'Correct.':`Not quite. It was: ${a[0]}.`)));node('button','Back',main)}
 const main0=main;
 main=()=>{main0();node('button','Cyber handbook',handbook);
-  aiBtn=node('button',aiText(),()=>{cfg.ai=!cfg.ai;keep();if(cfg.ai)loadVoices();else mute();vshow(vstate)});
+  if(cfg.lang=='tl')node('button',`Tagalog AI voice: ${cfg.ai?'on':'off'}`,()=>{cfg.ai=!cfg.ai;keep();if(!cfg.ai){mute();badge.textContent=''}main()});
   node('button','Test voice',()=>{speaker=null;say('Detective, this is your voice check.','boss')})};
 let until=0;const beam=add(new T.CylinderGeometry(.08,.08,4,12),new T.MeshBasicMaterial({color:'#f0a830',transparent:true,opacity:.5,depthWrite:false}),0,-20,0);beam.castShadow=false;
 const tool=t=>[...$('tools').children].find(b=>b.textContent==t),hint0=tool('Hint').onclick;
@@ -146,19 +126,18 @@ tool('Hint').onclick=()=>{if(st.phase!='look')return;const k=Object.keys(CASES[s
 tool('Menu').onclick=()=>main();
 
 // ---- hooks
-const start7=start;start=i=>{closeTv();if(flee){flee.g.position.copy(flee.home);flee=null}speaker=null;until=0;start7(i);
-  if(cfg.ai){const[,time]=PLOT[i];SUS.forEach(id=>synth(`At ${time}? I was ${WHO[id][7]}. Am I a suspect?`,VOICE[id]));synth(CASES[i][2].tony.replace(/"/g,''),VOICE.tony)}};
+const start7=start;start=i=>{closeTv();if(flee){flee.g.position.copy(flee.home);flee=null}speaker=null;until=0;start7(i)};
 const look7=look;look=id=>{if(id=='cctv'&&st.phase=='look')return openTv();speaker=spots[id]&&spots[id].userData.who?id:null;look7(id)};
 const step0=self.step;
 self.step=(t,dt)=>{step0(t,dt);
-  if(src&&talk!==speaking)mute(); // the game called hush()
-  if(!src&&(talk=='ana'||talk=='ben')&&speaker)talk=speaker; // move the right mouth
+  if((src||clip)&&talk!==speaking)mute(); // the game called hush()
+  if(!src&&!clip&&(talk=='ana'||talk=='ben')&&speaker)talk=speaker; // move the right mouth
   if(feed.open&&!UI.hidden)closeTv();
   beam.visible=t<until;
   if(flee&&UI.hidden){const p=flee.g.position,n=flee.path[0];
     goal.textContent+='\n○ Catch the suspect. Hold Shift or tap Run.';
     if(Math.hypot(p.x-pos.x,p.z-pos.z)<1.3)endChase(true);else if(!n)endChase(false);
-    else{const dx=n[0]-p.x,dz=n[1]-p.z,d=Math.hypot(dx,dz),v=3.6*dt;flee.dir=Math.atan2(dx,dz);
+    else{const dx=n[0]-p.x,dz=n[1]-p.z,d=Math.hypot(dx,dz),v=t<flee.stun?0:3.6*dt;flee.dir=Math.atan2(dx,dz);
       if(d<=v){p.x=n[0];p.z=n[1];flee.path.shift()}else{p.x+=dx/d*v;p.z+=dz/d*v}}}
   animate(t,dt);
   if(feed.open)tickTv(dt);else if(UI.hidden)monitor(t)};
@@ -170,5 +149,4 @@ button,#menu button,#menu label{background:#1b2735;color:#f3ead6;border:1px soli
 #vbadge{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:5;padding:4px 8px;border-radius:4px;background:#0b131ce6;color:#f3ead6;font-size:12px;max-width:90vw;pointer-events:none}#vbadge:empty{display:none}
 #tv{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:space-between;padding:12px;color:#d8ffd8;cursor:pointer;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 4px)}#tv[hidden]{display:none}
 #tv b{background:#000b;padding:4px 8px;align-self:flex-start;pointer-events:none}#tv div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;cursor:default}#tv input{flex-basis:100%;accent-color:#f0a830}`;
-if(cfg.ai)loadVoices();
 main();
